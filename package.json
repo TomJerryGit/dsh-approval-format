@@ -14,6 +14,10 @@
     "dsh": ">=0.2.0-rc.2"
   },
   "type": "module",
+  "scripts": {
+    "build": "esbuild src/client.js --bundle --platform=browser --format=iife --target=es2020 --external:react --legal-comments=eof --minify --outfile=client.js",
+    "test": "node --test tests/*.test.js"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -23,13 +27,23 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "LICENSE"],
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "README.zh-CN.md", "LICENSE", "THIRD-PARTY-LICENSES"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-approval"]
+      "inject": ["@deepseek-ai/dsh-client-ui-approval", "@deepseek-ai/dsh-client-locale"]
     }
+  },
+  "devDependencies": {
+    "@lezer/highlight": "1.2.5",
+    "@lezer/javascript": "1.5.8",
+    "@lezer/python": "1.1.22",
+    "esbuild": "0.28.2",
+    "marked": "18.4.1",
+    "react": "19.3.1",
+    "react-test-renderer": "19.3.1",
+    "unbash": "6.0.5"
   }
 }
