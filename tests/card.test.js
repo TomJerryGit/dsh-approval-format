@@ -186,4 +186,22 @@ test('the published card follows DSH locale and keeps raw/copy independent of la
     await act(async () => button('Copy').props.onClick());
     assert.equal(copied, displayReason + '\n\n' + command);
   });
+
+  await t.test('PowerShell approvals get syntax colors and command layout options', async () => {
+    const pwshCommand = `Get-ChildItem -Path 'D:\\projects' | Select-Object Name; exit $LASTEXITCODE`;
+    const data = { root: { callId: 'pwsh', phase: 'start', argsRaw: JSON.stringify({ command: pwshCommand }) } };
+    const nodes = new Map([['n', { kind: 'tool-call', data }]]);
+    await act(() => root.update(React.createElement(Entry, {
+      matched: { ...pending, key: 'pwsh', toolName: 'pwsh', callId: 'pwsh' },
+      useChat: select => select({ nodes }),
+    })));
+    if (button('Formatted view')) await act(() => button('Formatted view').props.onClick());
+    assert.deepEqual(root.root.findAllByType('option').map(option => option.props.value), ['scroll', 'wrap', 'commands']);
+    await act(() => select().props.onChange({ target: { value: 'commands' } }));
+    assert.equal(root.root.findAllByProps({ className: 'dshaf-function' }).length, 2);
+    assert.ok(root.root.findAllByProps({ className: 'dshaf-property' }).some(node => node.children.join('') === '-Path'));
+    assert.ok(root.root.findAllByProps({ className: 'dshaf-variable' }).some(node => node.children.join('') === '$LASTEXITCODE'));
+    assert.ok(root.root.findAllByProps({ className: 'dshaf-keyword' }).some(node => node.children.join('') === 'exit'));
+    assert.equal(root.root.findAllByProps({ className: 'dshaf-line dshaf-continuation' }).length, 2);
+  });
 });

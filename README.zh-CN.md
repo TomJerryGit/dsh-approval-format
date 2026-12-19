@@ -34,25 +34,25 @@ Enter 允许一次 · Esc 拒绝                               [拒绝] [允许�
 
 ## 阅读命令
 
-格式化视图默认「横向滚动」，「查看原文」默认「自动折行」，审批标题保持原字号。每张卡片会分别记住两种视图的布局。Bash 在两种视图下都可以选择「横向滚动」「自动折行」或「按命令分行」。原文始终显示完整内容，不添加行号和语法颜色。超出格式化预览上限的部分仍会按宽度折行。
+格式化视图默认「横向滚动」，「查看原文」默认「自动折行」，审批标题保持原字号。每张卡片会分别记住两种视图的布局。Bash 和 PowerShell（`pwsh`/`powershell`）在两种视图下都可以选择「横向滚动」「自动折行」或「按命令分行」。原文始终显示完整内容，不添加行号和语法颜色。超出格式化预览上限的部分仍会按宽度折行。
 
 卡片在本地解析 JavaScript、TypeScript 和 Python。函数调用 `obj.clean()` 和属性读取 `obj.name` 会用不同颜色显示。预览不会运行代码。
 
 - **内联脚本**支持 `node -e`、`node --eval`、`node -p`、`node --print`、`"$DSH_NODE_EXECUTABLE" -e` 和 `python3 -c`。代码应是单个带引号的参数。含 Shell 动态展开或由多个片段拼接的参数保留 Bash 显示方式。
 - **带引号的 heredoc** 可向 Node 或 Python 的标准输入传入代码。Node 使用 `TS` 界符时按 TypeScript 着色。对于 `cat > check-new.mjs <<'JS'` 这样的写文件命令，插件按输出扩展名识别 `.js`、`.mjs`、`.cjs`、`.ts`、`.mts`、`.cts` 或 `.py`。
-- **按命令分行**会保留循环头和字符串内部的分号。新增的视觉续行没有独立行号。「查看原文」和「复制」均保留原始引号、转义和空白。
+- **按命令分行**会分别处理 Bash 和 PowerShell 的语句，保留循环头、字符串和引号中的分号。新增的视觉续行没有独立行号。「查看原文」和「复制」均保留原始引号、转义和空白。
 
 | 视图 | 显示方式 |
 | --- | --- |
 | 横向滚动 | 保留原始换行。遇到长行时，向右滚动即可查看余下内容。 |
 | 自动折行 | 按代码块宽度折行，方便在窄窗口中阅读长命令。 |
-| 按命令分行 | 在 Bash 外层命令的边界另起一行。例如，`printf '%s\n' 'a && b' && pwd` 中，引号内的 `a && b` 会完整保留，`pwd` 作为下一条命令显示。 |
+| 按命令分行 | 在 Bash 或 PowerShell 外层命令的边界另起一行。例如，`printf '%s\n' 'a && b' && pwd` 中，引号内的 `a && b` 会完整保留，`pwd` 作为下一条命令显示。 |
 
 ## 安装
 
 ### 安装此 fork
 
-要使用跟随 DSH 语言的卡片和 Bash 命令视图，请从本地 fork 构建安装。这些改动尚未发布到 npm。在含有本地工作分支 `feature/approval-command-views` 的克隆根目录运行以下命令。`pwd -P` 会将构建好的插件目录以绝对路径传给 DSH。
+要使用跟随 DSH 语言的卡片和命令视图，请从本地 fork 构建安装。这些改动尚未发布到 npm。在含有本地工作分支 `feature/approval-command-views` 的克隆根目录运行以下命令。`pwd -P` 会将构建好的插件目录以绝对路径传给 DSH。
 
 ```sh
 git switch feature/approval-command-views
@@ -86,7 +86,7 @@ dsh plugin --profile desktop add dsh-approval-format
 
 ## 开发
 
-卡片代码位于 `src/client.js`，Bash 和内嵌语言解析分别位于 `src/command.js` 和 `src/embedded.js`。修改后运行 `npm run build` 和 `npm test`，构建并验证 DSH 加载的根目录 `client.js`。客户端使用浏览器模块表提供的 React。重新加载 DSH（或重启桌面应用）即可载入构建后的模块。
+卡片代码位于 `src/client.js`，Shell 和内嵌语言解析分别位于 `src/command.js` 和 `src/embedded.js`。修改后运行 `npm run build` 和 `npm test`，构建并验证 DSH 加载的根目录 `client.js`。客户端使用浏览器模块表提供的 React。重新加载 DSH（或重启桌面应用）即可载入构建后的模块。
 
 ## 许可证
 

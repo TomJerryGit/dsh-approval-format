@@ -145,7 +145,7 @@ test('preserves physical lines with no inferred syntax on failure or unknown too
     ["ok && echo 'incomplete\nstring", 'bash'],
     ['ok && cat <<EOF\nx && y', 'bash'],
     ['ok && echo $(a &&)', 'bash'],
-    ['one && two\r\n\t😀\n', 'powershell'], ['x; y', 'custom.bash'], ['', 'bash'],
+    ['one && two\r\n\t😀\n', 'cmd'], ['x; y', 'custom.bash'], ['', 'bash'],
   ]) {
     const rows = rowsFor(source, tool);
     assert.deepEqual(rows.map(textOf), source.split('\n'));

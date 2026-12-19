@@ -308,13 +308,15 @@ window.__ModuleLoader__.load({
           : t('waiting');
       const detailText = detail !== null && detail !== undefined && typeof detail.text === 'string' ? detail.text : '';
       const preview = detailText.slice(0, 100000);
-      const isBash = detail?.language === 'shell' && pending.toolName === 'bash';
+      const shellTool = detail?.language === 'shell' &&
+        /^(?:functions\.)?(?:bash|pwsh|powershell)$/i.test(pending.toolName ?? '')
+        ? pending.toolName : '';
       const risk = React.useMemo(() => riskOf(titleText + '\n' + preview), [titleText, preview]);
       const titleBlocks = React.useMemo(() => renderReason(h, titleText, resolvedReason), [titleText, resolvedReason]);
       const splitCommands = layout === 'commands';
       const skipParsing = rawMode && !splitCommands;
-      const rows = React.useMemo(() => skipParsing ? [] : commandRows(preview, isBash ? 'bash' : '', splitCommands),
-        [preview, isBash, splitCommands, skipParsing]);
+      const rows = React.useMemo(() => skipParsing ? [] : commandRows(preview, shellTool, splitCommands),
+        [preview, shellTool, splitCommands, skipParsing]);
       const rawText = React.useMemo(() => rawMode && splitCommands
         ? rawContent(detailText, rows.slice(0, 2000)) : detailText, [rawMode, splitCommands, detailText, rows]);
       const shownRows = rows.slice(0, expanded ? 2000 : 12);
@@ -392,7 +394,7 @@ window.__ModuleLoader__.load({
                   h('select', {
                     className: 'dshaf-layout', value: layout, 'aria-label': t('layout'),
                     onChange: (event) => setLayout(event.target.value),
-                  }, (isBash ? ['scroll', 'wrap', 'commands'] : ['scroll', 'wrap']).map(mode =>
+                  }, (shellTool ? ['scroll', 'wrap', 'commands'] : ['scroll', 'wrap']).map(mode =>
                     h('option', { key: mode, value: mode }, t(mode)))),
                   h('button', { type: 'button', className: 'dshaf-text-btn', onClick: () => copyText(detailText) }, copied ? t('copied') : t('copy')),
                   !rawMode && rows.length > 12

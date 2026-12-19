@@ -34,25 +34,25 @@ Enter allow once · Esc reject                      [Reject] [Allow once]
 
 ## Reading commands
 
-The formatted view starts in **Horizontal scroll**. **View raw** keeps the title size and defaults to **Wrap lines**. Each card remembers the two layouts independently. Both views also offer **Split by command** for Bash. Raw mode shows the full text without line numbers or syntax colors. Text beyond the formatted preview limits still wraps at the edge of the block.
+The formatted view starts in **Horizontal scroll**. **View raw** keeps the title size and defaults to **Wrap lines**. Each card remembers the two layouts independently. Both views also offer **Split by command** for Bash and PowerShell (`pwsh`/`powershell`). Raw mode shows the full text without line numbers or syntax colors. Text beyond the formatted preview limits still wraps at the edge of the block.
 
 The card highlights JavaScript, TypeScript and Python locally. Calls such as `obj.clean()` and attribute reads such as `obj.name` have distinct colors. The preview never executes code.
 
 - **Inline scripts** include `node -e`, `node --eval`, `node -p`, `node --print`, `"$DSH_NODE_EXECUTABLE" -e`, and `python3 -c`. Use a single quoted argument. Shell expansions or concatenated fragments retain their Bash presentation.
 - **Quoted heredocs** can supply code to Node or Python on standard input. Use the `TS` delimiter for TypeScript on Node. For `cat > check-new.mjs <<'JS'`, the output extension selects the language (`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.py`).
-- **Split by command** separates statements within scripts, preserving loop headers and semicolons in strings. Added breaks have no source line number. **View raw** and **Copy** retain all original quotes, escapes and whitespace.
+- **Split by command** separates Bash and PowerShell statements, preserving loop headers, strings and quoted semicolons. Added breaks have no source line number. **View raw** and **Copy** retain all original quotes, escapes and whitespace.
 
 | View | How it displays the command |
 | --- | --- |
 | Horizontal scroll | Keeps the original line breaks. Scroll sideways to read a long line. |
 | Wrap lines | Wraps long lines at the edge of the block so you can read them without scrolling sideways. |
-| Split by command | Starts a new display line at an outer Bash command boundary. In `printf '%s\n' 'a && b' && pwd`, the quoted `a && b` stays together and `pwd` starts a separate command. |
+| Split by command | Starts a new display line at an outer Bash or PowerShell command boundary. In `printf '%s\n' 'a && b' && pwd`, the quoted `a && b` stays together and `pwd` starts a separate command. |
 
 ## Install
 
 ### This fork
 
-Install the localized card and Bash command views from a local checkout of this fork. These changes have not been published to npm. Run the following at the root of the clone containing your local `feature/approval-command-views` branch. `pwd -P` supplies the absolute directory of the built plugin to DSH.
+Install the localized card and command views from a local checkout of this fork. These changes have not been published to npm. Run the following at the root of the clone containing your local `feature/approval-command-views` branch. `pwd -P` supplies the absolute directory of the built plugin to DSH.
 
 ```sh
 git switch feature/approval-command-views
@@ -86,7 +86,7 @@ To install from the original repository, run `dsh plugin --profile web add githu
 
 ## Development
 
-Edit the card in `src/client.js` and the Bash and embedded language parsers in `src/command.js` and `src/embedded.js`. Run `npm run build` followed by `npm test` to build and check the code bundled into the root `client.js` that DSH loads. The client uses React from the browser module table. Reload DSH (or restart the desktop app) to load the rebuilt module.
+Edit the card in `src/client.js` and the shell and embedded language parsers in `src/command.js` and `src/embedded.js`. Run `npm run build` followed by `npm test` to build and check the code bundled into the root `client.js` that DSH loads. The client uses React from the browser module table. Reload DSH (or restart the desktop app) to load the rebuilt module.
 
 ## License
 

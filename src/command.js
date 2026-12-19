@@ -188,12 +188,166 @@ function bashMarkup(text, splitCommands) {
   return { styles, cuts };
 }
 
+const PS_KEYWORDS = new Set([
+  'begin', 'break', 'catch', 'class', 'continue', 'data', 'define', 'do', 'dynamicparam', 'else', 'elseif',
+  'end', 'exit', 'filter', 'finally', 'for', 'foreach', 'from', 'function', 'if', 'inlinescript', 'parallel',
+  'param', 'process', 'return', 'sequence', 'switch', 'throw', 'trap', 'try', 'until', 'using', 'var', 'while',
+  'workflow',
+]);
+const PS_OPERATORS = new Set([
+  '-eq', '-ne', '-gt', '-ge', '-lt', '-le', '-like', '-notlike', '-match', '-notmatch', '-contains',
+  '-notcontains', '-in', '-notin', '-is', '-isnot', '-as', '-and', '-or', '-xor', '-not', '-band', '-bor',
+  '-bxor', '-bnot', '-replace', '-split', '-join', '-f',
+]);
+
+function powershellMarkup(text, splitCommands) {
+  const styles = new Uint8Array(text.length);
+  const cuts = new Map();
+  const paint = (kind, start, end) => {
+    if (end > start) styles.fill(kinds.indexOf(kind), start, end);
+  };
+  const cutAfter = (start, end, depth) => {
+    if (!splitCommands || depth !== 0) return;
+    let at = end;
+    while (at < text.length && (text[at] === ' ' || text[at] === '\t')) at++;
+    if (at < text.length && text[at] !== '\n' && text[at] !== '\r') cuts.set(at, 1);
+  };
+  let i = 0;
+  let depth = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') { i++; continue; }
+    if (ch === '<' && text[i + 1] === '#') {
+      const end = text.indexOf('#>', i + 2);
+      const close = end < 0 ? text.length : end + 2;
+      paint('comment', i, close);
+      i = close;
+      continue;
+    }
+    if (ch === '#') {
+      const end = text.indexOf('\n', i);
+      const close = end < 0 ? text.length : end;
+      paint('comment', i, close);
+      i = close;
+      continue;
+    }
+    if (ch === '@' && (text[i + 1] === "'" || text[i + 1] === '"') && (text[i + 2] === '\n' || text[i + 2] === '\r')) {
+      const quote = text[i + 1];
+      let close = -1;
+      for (let at = i + 3; at < text.length - 1; at++) {
+        if (text[at] === quote && text[at + 1] === '@' && (text[at - 1] === '\n' || text[at - 1] === '\r')) {
+          close = at + 2;
+          break;
+        }
+      }
+      const end = close < 0 ? text.length : close;
+      paint('string', i, end);
+      i = end;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      let at = i + 1;
+      while (at < text.length) {
+        if (text[at] === ch) {
+          if (text[at + 1] === ch) { at += 2; continue; }
+          at++;
+          break;
+        }
+        if (ch === '"' && text[at] === '`' && at + 1 < text.length) { at += 2; continue; }
+        at++;
+      }
+      paint('string', i, at);
+      i = at;
+      continue;
+    }
+    if (ch === '$') {
+      let at = i + 1;
+      if (text[at] === '{') {
+        const end = text.indexOf('}', at + 1);
+        at = end < 0 ? text.length : end + 1;
+      } else if (/[A-Za-z0-9_:?]/.test(text[at] ?? '')) {
+        while (at < text.length && /[A-Za-z0-9_:?]/.test(text[at])) at++;
+      }
+      paint('variable', i, at);
+      i = at;
+      continue;
+    }
+    if (ch === '`') {
+      paint('operator', i, i + 1);
+      i += i + 1 < text.length && text[i + 1] !== '\n' && text[i + 1] !== '\r' ? 2 : 1;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      const number = /^(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)/.exec(text.slice(i));
+      if (number) {
+        paint('number', i, i + number[0].length);
+        i += number[0].length;
+        continue;
+      }
+    }
+    if (ch === '-') {
+      const word = /^-[A-Za-z][A-Za-z0-9]*/.exec(text.slice(i));
+      if (word) {
+        paint(PS_OPERATORS.has(word[0].toLowerCase()) ? 'operator' : 'property', i, i + word[0].length);
+        i += word[0].length;
+        continue;
+      }
+      paint('operator', i, i + 1);
+      i++;
+      continue;
+    }
+    if (ch === '&' || ch === '|') {
+      const operator = ch === '&' && text[i + 1] === '&' ? '&&' : ch === '|' && text[i + 1] === '|' ? '||' : ch;
+      paint('operator', i, i + operator.length);
+      i += operator.length;
+      if (operator !== '&') cutAfter(i - operator.length, i, depth);
+      continue;
+    }
+    if (ch === ';') {
+      paint('operator', i, i + 1);
+      cutAfter(i, i + 1, depth);
+      i++;
+      continue;
+    }
+    if ('(){}[]'.includes(ch)) {
+      paint('punctuation', i, i + 1);
+      if (ch === '(' || ch === '{' || ch === '[') depth++;
+      else depth = Math.max(0, depth - 1);
+      i++;
+      continue;
+    }
+    if (ch === ',' || ch === '.') {
+      paint('punctuation', i, i + 1);
+      i++;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      let at = i + 1;
+      while (at < text.length && /[\w-]/.test(text[at])) at++;
+      const word = text.slice(i, at);
+      if (PS_KEYWORDS.has(word.toLowerCase())) paint('keyword', i, at);
+      else if (/^[A-Za-z]+-[A-Za-z]+$/.test(word)) paint('function', i, at);
+      i = at;
+      continue;
+    }
+    if ('=+*/%!<>?:'.includes(ch)) {
+      paint('operator', i, i + 1);
+      i++;
+      continue;
+    }
+    i++;
+  }
+  return { styles, cuts };
+}
+
 /** Physical rows carry the original line number. Join continuation rows without a newline. */
 export function commandRows(text, toolName, splitCommands) {
-  if (!/^(?:functions\.)?bash$/i.test(toolName)) return plainRows(text);
+  const bash = /^(?:functions\.)?bash$/i.test(toolName);
+  const powershell = /^(?:functions\.)?(?:pwsh|powershell)$/i.test(toolName);
+  if (!bash && !powershell) return plainRows(text);
   let markup;
   try {
-    markup = bashMarkup(text, splitCommands);
+    markup = bash ? bashMarkup(text, splitCommands) : powershellMarkup(text, splitCommands);
   } catch {
     return plainRows(text);
   }
